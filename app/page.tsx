@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { createClient } from "@supabase/supabase-js";
+import FileDropzone from "@/components/FileDropzone";
+import LinkCard from "@/components/LinkCard";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -13,14 +15,12 @@ export default function Home() {
   const [expiresIn, setExpiresIn] = useState("24h");
   const [status, setStatus] = useState("");
   const [link, setLink] = useState("");
-  const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleUpload() {
     if (!file) return;
     setLoading(true);
     setLink("");
-    setCopied(false);
     setStatus("Préparation...");
 
     try {
@@ -43,7 +43,7 @@ export default function Home() {
       if (error) throw new Error(error.message);
 
       setLink(`${window.location.origin}/d/${data.id}`);
-      setStatus("Terminé !");
+      setStatus("");
     } catch (e) {
       setStatus(e instanceof Error ? e.message : "Erreur");
     } finally {
@@ -51,28 +51,20 @@ export default function Home() {
     }
   }
 
-  async function handleCopy() {
-    if (!link) return;
-    await navigator.clipboard.writeText(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
-  }
-
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <div className="w-full max-w-md space-y-4 text-center">
-        <h1 className="text-3xl font-bold">🐼 Panda Share</h1>
-        <p className="text-sm opacity-80">
-          Envoyez un fichier et partagez un lien sécurisé.
-        </p>
+    <main className="min-h-screen bg-emerald-50 text-gray-900 flex items-center justify-center p-6">
+      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg space-y-6">
+        <div className="text-center space-y-1">
+          <div className="text-5xl">🐼</div>
+          <h1 className="text-3xl font-bold">Panda Share</h1>
+          <p className="text-gray-500">
+            Envoyez un fichier et partagez un lien sécurisé.
+          </p>
+        </div>
 
-        <input
-          type="file"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="block w-full border rounded p-2"
-        />
+        <FileDropzone file={file} onFileChange={setFile} />
 
-        <div className="text-left space-y-1">
+        <div className="space-y-1 text-left">
           <label className="text-sm font-medium" htmlFor="expires">
             Expiration du lien
           </label>
@@ -80,7 +72,7 @@ export default function Home() {
             id="expires"
             value={expiresIn}
             onChange={(e) => setExpiresIn(e.target.value)}
-            className="block w-full border rounded p-2 bg-transparent"
+            className="block w-full rounded-xl border border-gray-300 bg-white p-3"
           >
             <option value="1h">1 heure</option>
             <option value="24h">24 heures</option>
@@ -91,28 +83,18 @@ export default function Home() {
         <button
           onClick={handleUpload}
           disabled={!file || loading}
-          className="w-full rounded bg-black text-white p-3 font-medium disabled:opacity-50"
+          className="w-full rounded-xl bg-emerald-600 p-3 font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
         >
           {loading ? "Envoi en cours..." : "Envoyer"}
         </button>
 
-        {status && <p className="text-sm">{status}</p>}
+        {status && <p className="text-center text-sm text-gray-600">{status}</p>}
 
-        {link && (
-          <div className="border rounded p-3 space-y-2 break-all">
-            <p className="text-sm">Votre lien :</p>
-            <a href={link} className="underline block text-sm">
-              {link}
-            </a>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="w-full rounded border p-2 text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
-            >
-              {copied ? " Copié !" : "Copier le lien"}
-            </button>
-          </div>
-        )}
+        {link && <LinkCard link={link} />}
+
+        <p className="text-center text-xs text-gray-400">
+          Taille maximale : 50 Mo.
+        </p>
       </div>
     </main>
   );

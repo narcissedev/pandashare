@@ -3,10 +3,15 @@ import { randomBytes } from "crypto";
 import { supabaseAdmin } from "@/lib/supabase-server";
 
 const MAX_SIZE = 50 * 1024 * 1024; // 50 Mo
-const EXPIRE_DAYS = 7;
+
+const EXPIRY_OPTIONS: Record<string, number> = {
+  "1h": 60 * 60 * 1000,
+  "24h": 24 * 60 * 60 * 1000,
+  "7d": 7 * 24 * 60 * 60 * 1000,
+};
 
 export async function POST(request: Request) {
-  const { fileName, fileSize } = await request.json();
+  const { fileName, fileSize, expiresIn } = await request.json();
 
   if (!fileName || typeof fileName !== "string" || !fileSize) {
     return NextResponse.json({ error: "Fichier invalide" }, { status: 400 });
@@ -17,6 +22,11 @@ export async function POST(request: Request) {
       { status: 413 }
     );
   }
+
+  const duration =
+    typeof expiresIn === "string" && Object.hasOwn(EXPIRY_OPTIONS, expiresIn)
+      ? EXPIRY_OPTIONS[expiresIn]
+      : EXPIRY_OPTIONS["24h"];
 
   const id = randomBytes(9).toString("base64url");
   const supabase = supabaseAdmin();
@@ -33,9 +43,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const expiresAt = new Date(
-    Date.now() + EXPIRE_DAYS * 24 * 60 * 60 * 1000
-  ).toISOString();
+  const expiresAt = new Date(Date.now() + duration).toISOString();
 
   const { error: dbError } = await supabase.from("shares").insert({
     id,

@@ -1,11 +1,6 @@
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase-server";
-
-function formatSize(bytes: number | null) {
-  if (!bytes) return "";
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " Ko";
-  return (bytes / (1024 * 1024)).toFixed(1) + " Mo";
-}
+import { formatSize } from "@/lib/format";
 
 export default function DownloadPage({
   params,
